@@ -18,7 +18,6 @@
 
 using namespace std;
 
-
 // ============================================================
 //  GLOBAL VARIABLES
 //  Variables declared here are accessible from every function.
@@ -37,6 +36,87 @@ int score = 0;
 // true  -> moving left
 // false -> moving right
 bool movingLeft = true;
+
+//the element of the game
+int element = 0;     
+
+bool canSpawn = false;
+
+//each unit of th board is a sqaure of width 50 pixel (windowWidth/20)
+int widthOfUnit = 40;
+
+
+
+
+int spawnBoard[20][20]
+    {{0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0},
+     {0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0},
+     {0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0},
+     {0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0},
+     {0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0},
+     {0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0},
+     {0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0},
+     {0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0},
+     {0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0},
+     {0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0},
+     {0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0},
+     {0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0},
+     {0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0},
+     {0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0},
+     {0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0},
+     {0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0},
+     {0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0},
+     {0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0},
+     {0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0},
+     {0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0}};
+
+
+//legend for elements:
+   // 0 = blank
+   // 1 = taxi
+   // 2 = building
+   // 3 = persom
+   // 4 = deliver location
+   // 5 = obstacle car
+
+void drawELement(int position, int row, int column)
+{
+    int x = widthOfUnit * column + 1;
+    int y = widthOfUnit * row + 1;
+    int size = widthOfUnit - 2;
+
+    switch (position)
+    {
+    case 1: DrawSquare(x, y, size, colors[YELLOW]);      break;
+    case 2: DrawSquare(x, y, size, colors[BROWN]);       break;
+    case 3: DrawSquare(x, y, size, colors[BEIGE]);       break;
+    case 4: DrawSquare(x, y, size, colors[LIGHT_GREEN]); break;
+    case 5: DrawSquare(x, y, size, colors[LIGHT_BLUE]);  break;
+    default: DrawSquare(x, y, size, colors[SNOW]);       break;
+    }
+}
+
+
+bool checkSpwanValidation(int position)
+{
+    if (position == 0)
+    canSpawn = true;
+    else
+    canSpawn = false;
+} 
+
+void boardGrid()
+{
+    for(int row = 0; row < 20; row++)
+    {
+        for(int column = 0; column < 20; column++)
+        {
+          drawELement(spawnBoard[row][column], row, column );
+        }
+    }
+}
+
+
 
 
 // ============================================================
@@ -107,8 +187,11 @@ void GameDisplay() {
     // --- Set background color (Red, Green, Blue, Alpha) ---
     // All values are between 0.0 (dark) and 1.0 (bright).
     // Currently set to solid black.
-    glClearColor(0.1921, 0.1921, 0.1921, 1.0);
+    glClearColor(0.662745098039216, 0.662745098039216, 0.662745098039216, 1);
     glClear(GL_COLOR_BUFFER_BIT);   // apply the background color
+
+    // Draw Grid
+    boardGrid();
 
     // --- Draw game objects ---
 
@@ -296,8 +379,8 @@ void MouseClicked(int button, int state, int x, int y) {
 // ============================================================
 int main(int argc, char* argv[]) {
 
-    int windowWidth  = 1020;
-    int windowHeight = 840;
+    int windowWidth  = 800;
+    int windowHeight = 800;
 
     InitRandomizer();                              // seed the random number generator
 
