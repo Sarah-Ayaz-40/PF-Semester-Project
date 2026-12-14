@@ -48,6 +48,7 @@ int widthOfUnit = 40;
 
 
 
+
 int spawnBoard[20][20]
     {{0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0},
      {0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0},
@@ -73,8 +74,8 @@ int spawnBoard[20][20]
 
 //legend for elements:
    // 0 = blank
-   // 1 = taxi
-   // 2 = building
+   // 1 =  bulding
+   // 2 = taxi
    // 3 = persom
    // 4 = deliver location
    // 5 = obstacle car
@@ -143,8 +144,16 @@ void SetCanvasSize(int width, int height) {
 //  Draws the player's car as a white square at (carX, carY).
 //  To change the car's appearance, modify what's inside here.
 // ============================================================
-void drawCar() {
-    DrawSquare(carX, carY, 20, colors[WHITE]);
+
+int taxiX = 0;
+int taxiY = widthOfUnit * 19;
+void drawTaxi() {
+    DrawRectangle(taxiX-1, taxiY + 18 -1, 40 + 2, 9 +2, colors[ BLACK]);
+    DrawRectangle(taxiX + 8 - 1, taxiY + 9 + 17 - 1, 24 + 2, 5 + 2, colors[BLACK]);
+    DrawRectangle(taxiX, taxiY + 18, 40, 9, colors[ORANGE]);
+    DrawRectangle(taxiX + 8, taxiY + 9 + 17, 24, 5, colors[ORANGE]);
+    DrawCircle(taxiX + 11, taxiY + 18, 4, colors[BLACK]);
+    DrawCircle(taxiX + 28, taxiY + 18, 4, colors[BLACK]);
 }
 
 
@@ -156,11 +165,12 @@ void drawCar() {
 //  This is just an example – you can replace it with your
 //  own movement logic.
 // ============================================================
+    //this logic is for obstacle cars, not the taxi
 void moveDemoCar() {
     if (movingLeft) {
         carX -= 10;             // move left by 10 pixels
         if (carX < 100) {
-            movingLeft = false; // reverse direction at the left edge
+            movingLeft = false; // reverse direction at the left edge       
         }
     } else {
         carX += 10;             // move right by 10 pixels
@@ -226,7 +236,7 @@ void GameDisplay() {
     DrawRoundRect(350, 100, 100,  50, colors[LIME_GREEN],        20);
 
     // Draw the player's car
-    drawCar();
+    drawTaxi();
 
     // Show everything on screen (do not remove this line)
     glutSwapBuffers();
@@ -242,20 +252,33 @@ void GameDisplay() {
 //  key  -> which key was pressed (e.g. GLUT_KEY_LEFT)
 //  x, y -> mouse position when the key was pressed (pixels)
 // ============================================================
+
+        //this logic is for the player taxi
 void NonPrintableKeys(int key, int x, int y) {
 
     if (key == GLUT_KEY_LEFT) {
-        carX -= 10;         // move car left
+        taxiX -= 10;   
     }
     else if (key == GLUT_KEY_RIGHT) {
-        carX += 10;         // move car right
+        taxiX += 10;
     }
     else if (key == GLUT_KEY_UP) {
-        carY += 10;         // move car up
+        taxiY += 10;      
     }
     else if (key == GLUT_KEY_DOWN) {
-        carY -= 10;         // move car down
+        taxiY -= 10; 
     }
+
+
+
+    if (taxiX < 0)
+        taxiX = 800;
+    if (taxiX > 800)
+        taxiX = 0;
+    if (taxiY < 0)
+        taxiY = 800;
+    if (taxiY > 800)
+        taxiY = 0;
 
     glutPostRedisplay();    // redraw the screen after the key press
 }
