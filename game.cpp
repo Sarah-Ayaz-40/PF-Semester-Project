@@ -154,6 +154,7 @@ void drawTaxi() {
 }
 
 //Position of obstacle cars
+<<<<<<< HEAD
 
 const int NUM_OBSTACLE_CARS = 4;
 
@@ -178,6 +179,14 @@ void drawObstacleCars(int carNo){
     DrawRectangle(obstacleCarX[carNo] + 8, obstacleCarY[carNo] + 9 + 17, 24, 5, colors[TEAL]);
     DrawCircle(obstacleCarX[carNo] + 11, obstacleCarY[carNo] + 18, 4, colors[BLACK]);
     DrawCircle(obstacleCarX[carNo] + 28, obstacleCarY[carNo] + 18, 4, colors[BLACK]);
+=======
+int obstacleX = 0;
+int obstacleY = widthOfUnit * 19;
+
+void drawObstacleCar(){
+    DrawRectangle(obstacleX - 1, obstacleY + 18 - 1, 40 + 2, 9 + 2, colors[BLACK]);
+    DrawRectangle(obstacleX + 8 - 1, )
+>>>>>>> fc9858a4ed6100225915c24197d25b212bccab86
 }
 
 // ============================================================
@@ -226,12 +235,15 @@ void GameDisplay() {
     // Draw Grid
     boardGrid();
 
+<<<<<<< HEAD
     //draw the obstacle car
     for (int i = 0; i < NUM_OBSTACLE_CARS; i++)
     {
         drawObstacleCars(i);
     }
 
+=======
+>>>>>>> fc9858a4ed6100225915c24197d25b212bccab86
     // Draw the player's car
     drawTaxi();
 
