@@ -42,12 +42,8 @@ int element = 0;
 
 bool canSpawn = false;
 
-//each unit of th board is a sqaure of width 50 pixel (windowWidth/20)
+//each unit of the board is a sqaure of width 50 pixel (windowWidth/20)
 int widthOfUnit = 40;
-
-
-
-
 
 int spawnBoard[20][20]
     {{0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0},
@@ -67,7 +63,7 @@ int spawnBoard[20][20]
      {0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0},
      {0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0},
      {0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0},
-     {0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0},
+     {0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0},
      {0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0},
      {0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0}};
 
@@ -147,8 +143,9 @@ void SetCanvasSize(int width, int height) {
 
 int taxiX = 0;
 int taxiY = widthOfUnit * 19;
+
 void drawTaxi() {
-    DrawRectangle(taxiX-1, taxiY + 18 -1, 40 + 2, 9 +2, colors[ BLACK]);
+    DrawRectangle(taxiX-1, taxiY + 18 -1, 40 + 2, 9 +2, colors[BLACK]);
     DrawRectangle(taxiX + 8 - 1, taxiY + 9 + 17 - 1, 24 + 2, 5 + 2, colors[BLACK]);
     DrawRectangle(taxiX, taxiY + 18, 40, 9, colors[ORANGE]);
     DrawRectangle(taxiX + 8, taxiY + 9 + 17, 24, 5, colors[ORANGE]);
@@ -156,6 +153,32 @@ void drawTaxi() {
     DrawCircle(taxiX + 28, taxiY + 18, 4, colors[BLACK]);
 }
 
+//Position of obstacle cars
+
+const int NUM_OBSTACLE_CARS = 4;
+
+int obstacleCarX [NUM_OBSTACLE_CARS];       //these two are not defined over here because the random generator is seeded in main()
+int obstacleCarY [NUM_OBSTACLE_CARS];       //if i defined them here, i would get the same coords every time i run the game
+
+
+void assignCoordsToObstacleCars()
+{
+    for (int i = 0; i < NUM_OBSTACLE_CARS; i++)
+    {
+        obstacleCarX[i] = GetRandInRange(0, 20) * widthOfUnit;      
+        obstacleCarY[i] = GetRandInRange(0, 20) * widthOfUnit;
+    }
+}
+
+
+void drawObstacleCars(int carNo){
+    DrawRectangle(obstacleCarX[carNo]-1, obstacleCarY[carNo] + 18 -1, 40 + 2, 9 +2, colors[BLACK]);
+    DrawRectangle(obstacleCarX[carNo] + 8 - 1, obstacleCarY[carNo] + 9 + 17 - 1, 24 + 2, 5 + 2, colors[BLACK]);
+    DrawRectangle(obstacleCarX[carNo], obstacleCarY[carNo] + 18, 40, 9, colors[TEAL]);
+    DrawRectangle(obstacleCarX[carNo] + 8, obstacleCarY[carNo] + 9 + 17, 24, 5, colors[TEAL]);
+    DrawCircle(obstacleCarX[carNo] + 11, obstacleCarY[carNo] + 18, 4, colors[BLACK]);
+    DrawCircle(obstacleCarX[carNo] + 28, obstacleCarY[carNo] + 18, 4, colors[BLACK]);
+}
 
 // ============================================================
 //  moveDemoCar
@@ -203,37 +226,11 @@ void GameDisplay() {
     // Draw Grid
     boardGrid();
 
-    // --- Draw game objects ---
-
-    // A red square near the bottom center (x=400, y=20, size=40)
-    DrawSquare(400, 20, 40, colors[RED]);
-
-    // A green square in the middle area
-    DrawSquare(250, 250, 20, colors[GREEN]);
-
-    // Display the player's score in the top-left area
-    DrawString(50, 800, "Score = " + Num2Str(score), colors[MISTY_ROSE]);
-
-    // A triangle: three corner points, then a color
-    DrawTriangle(300, 450,   // vertex 1 (x1, y1)
-                 340, 450,   // vertex 2 (x2, y2)
-                 320, 490,   // vertex 3 (x3, y3)
-                 colors[MISTY_ROSE]);
-
-    // A vertical line from (550, 50) to (550, 480) with thickness 10
-    DrawLine(550, 50, 550, 480, 10, colors[MISTY_ROSE]);
-
-    // Three red circles in a row (like traffic lights or lives)
-    DrawCircle(50, 670, 10, colors[RED]);
-    DrawCircle(70, 670, 10, colors[RED]);
-    DrawCircle(90, 670, 10, colors[RED]);
-
-    // Some rounded rectangles – (x, y, width, height, color, corner_radius)
-    DrawRoundRect(500, 200,  50, 100, colors[DARK_SEA_GREEN],   70);
-    DrawRoundRect(100, 200, 100,  50, colors[DARK_OLIVE_GREEN],  20);
-    DrawRoundRect(100, 100,  50, 100, colors[DARK_OLIVE_GREEN],  30);
-    DrawRoundRect(200, 100, 100,  50, colors[LIME_GREEN],        40);
-    DrawRoundRect(350, 100, 100,  50, colors[LIME_GREEN],        20);
+    //draw the obstacle car
+    for (int i = 0; i < NUM_OBSTACLE_CARS; i++)
+    {
+        drawObstacleCars(i);
+    }
 
     // Draw the player's car
     drawTaxi();
@@ -253,34 +250,44 @@ void GameDisplay() {
 //  x, y -> mouse position when the key was pressed (pixels)
 // ============================================================
 
-        //this logic is for the player taxi
+//this logic is for the player taxi
 void NonPrintableKeys(int key, int x, int y) {
 
+    int nextX = taxiX;
+    int nextY = taxiY;
+
     if (key == GLUT_KEY_LEFT) {
-        taxiX -= 10;   
+        if (nextX >= widthOfUnit)
+            nextX -= widthOfUnit;
     }
+
     else if (key == GLUT_KEY_RIGHT) {
-        taxiX += 10;
+        if (nextX < 800 - widthOfUnit)
+            nextX += widthOfUnit;
     }
+
     else if (key == GLUT_KEY_UP) {
-        taxiY += 10;      
+        if (nextY < 800 - widthOfUnit)
+            nextY += widthOfUnit;
     }
+
     else if (key == GLUT_KEY_DOWN) {
-        taxiY -= 10; 
+        if (nextY >= widthOfUnit)
+            nextY -= widthOfUnit;
     }
 
+    int nextColumn = nextX / widthOfUnit;
+    int nextRow = nextY / widthOfUnit;
 
+    if (spawnBoard[nextRow][nextColumn] == 0){
+        taxiX = nextX;
+        taxiY = nextY;
+    }
+    else {
+        //the car should look for another route but idk how to do it
+    }
 
-    if (taxiX < 0)
-        taxiX = 800;
-    if (taxiX > 800)
-        taxiX = 0;
-    if (taxiY < 0)
-        taxiY = 800;
-    if (taxiY > 800)
-        taxiY = 0;
-
-    glutPostRedisplay();    // redraw the screen after the key press
+    glutPostRedisplay();
 }
 
 
@@ -389,7 +396,6 @@ void MouseClicked(int button, int state, int x, int y) {
     glutPostRedisplay();
 }
 
-
 // ============================================================
 //  main
 //
@@ -405,7 +411,9 @@ int main(int argc, char* argv[]) {
     int windowWidth  = 800;
     int windowHeight = 800;
 
-    InitRandomizer();                              // seed the random number generator
+    InitRandomizer();   // seed the random number generator
+
+    assignCoordsToObstacleCars();
 
     glutInit(&argc, argv);                         // initialize the graphics library
     glutInitDisplayMode(GLUT_DOUBLE | GLUT_RGBA);  // use double-buffering for smooth animation
