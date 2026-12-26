@@ -29,10 +29,6 @@ using namespace std;
 int carX = 400;
 int carY = 400;
 
-int numOfPeople;
-
-int personX = 1;
-int personY = 1;
 
 // The player's score (increases as the game progresses).
 int score = 0;
@@ -82,7 +78,7 @@ int spawnBoard[20][20]
    // 1 =  bulding
    // 2 = taxi
    // 3 = persom
-   // 4 = deliver location
+   // 4 = deliver location (not used)
    // 5 = obstacle car
 
 void drawELement(int position, int row, int column)
@@ -92,7 +88,7 @@ void drawELement(int position, int row, int column)
     int size = widthOfUnit - 2;
 
     if (spawnBoard[row][column] == 1)
-    DrawSquare(x, y, size, colors[SADDLE_BROWN]);
+    DrawSquare(x, y, size, colors[SANDY_BROWN]);
     else
     DrawSquare(x, y, size, colors[SNOW]);
 }
@@ -137,16 +133,6 @@ void SetCanvasSize(int width, int height) {
     glLoadIdentity();
 }
 
-void drawPerson()
-{
-    DrawCircle(personX + 19, personY + 33, 6, colors[BLACK]);
-    DrawCircle(personX + 19, personY + 33, 4, colors[WHITE]);
-    DrawLine(personX + 10, personY + 17, personX + 18, personY + 24, 2, colors[BLACK]);
-    DrawLine(personX + 28, personY + 17, personX + 20, personY + 24, 2, colors[BLACK]);
-    DrawLine(personX + 19, personY + 27, personX + 19, personY + 10, 2, colors[BLACK]);
-    DrawLine(personX + 11, personY + 2, personX + 18, personY + 10, 2, colors[BLACK]);
-    DrawLine(personX + 27, personY + 2, personX + 20, personY + 10, 2, colors[BLACK]);
-}
 
 int taxiX = 0;
 int taxiY = widthOfUnit * 19;
@@ -193,12 +179,76 @@ void growObstacleCars()
 }
 
 
-void assignCoordsToObstacleCar(int &obstacleCarX, int &obstacleCarY)
+void assignCoords(int &X, int &Y)
 {
     {
-        obstacleCarX = GetRandInRange(0, 20) * widthOfUnit;      
-        obstacleCarY = GetRandInRange(0, 20) * widthOfUnit;
+        X = GetRandInRange(0, 20) * widthOfUnit;      
+        Y = GetRandInRange(0, 20) * widthOfUnit;
     }
+}
+struct person{
+
+    int X;
+    int Y;
+    int dropLocationX;
+    int dropLocationY;
+};
+
+int numOfPeople;
+
+bool personPresent = false;
+
+person* people = NULL;
+
+
+void growNumOfPeople()
+{
+    person* bigger = new person[numOfPeople + 1];   
+
+    for (int i = 0; i < numOfPeople; i++)                     
+        bigger[i] = people[i];
+
+    delete[] people;                                          
+    people = bigger;                                          
+    bigger = NULL;
+    numOfPeople++;
+
+}
+
+
+void drawPerson(int personX, int personY)
+{
+    DrawCircle(personX + 19, personY + 33, 6, colors[BLACK]);
+    DrawCircle(personX + 19, personY + 33, 4, colors[WHITE]);
+    DrawLine(personX + 10, personY + 17, personX + 18, personY + 24, 2, colors[BLACK]);
+    DrawLine(personX + 28, personY + 17, personX + 20, personY + 24, 2, colors[BLACK]);
+    DrawLine(personX + 19, personY + 27, personX + 19, personY + 10, 2, colors[BLACK]);
+    DrawLine(personX + 11, personY + 2, personX + 18, personY + 10, 2, colors[BLACK]);
+    DrawLine(personX + 27, personY + 2, personX + 20, personY + 10, 2, colors[BLACK]);
+}
+
+void personLocation(int personNum)
+{
+    canSpawn = false;
+    while (canSpawn == false){
+    assignCoords(people[personNum].dropLocationX, people[personNum].dropLocationY);
+    int position = positionOnBoard(people[personNum].dropLocationX, people[personNum].dropLocationY);
+    checkSpwanValidation(position);
+    }
+
+}
+
+void spawnPerson(int personNo)
+{
+    canSpawn = false;
+    while (canSpawn == false){
+    assignCoords(people[personNo].X, people[personNo].Y);
+    int position = positionOnBoard(people[personNo].X, people[personNo].Y);
+    checkSpwanValidation(position);
+    }
+    person& per = people[personNo];
+    spawnBoard[per.Y / widthOfUnit][per.X / widthOfUnit] = 3;
+    personLocation(personNo);
 }
 
 int assignDirectionToObstacleCar()
@@ -223,7 +273,7 @@ void spawnObstacleCar()
     canSpawn = false;
     growObstacleCars();
     while (canSpawn == false){
-    assignCoordsToObstacleCar(obstacleCars[numOfObstacleCars-1].X, obstacleCars[numOfObstacleCars-1].Y);
+    assignCoords(obstacleCars[numOfObstacleCars-1].X, obstacleCars[numOfObstacleCars-1].Y);
     int position = positionOnBoard(obstacleCars[numOfObstacleCars-1].X, obstacleCars[numOfObstacleCars-1].Y);
     checkSpwanValidation(position);
     }
@@ -278,6 +328,22 @@ void moveObstacleCar(int &X, int &Y, int &direction) {
     
 }
 
+void drawSpaceMessage(int X, int Y)
+{
+    DrawString(X - 5, Y + 40, "Space", colors[BLACK] );
+}
+
+bool nearPerson = false;
+
+void pickPerson()
+{
+    nearPerson = false;
+    int taxiPosition = positionOnBoard(taxiX, taxiY);
+    if (positionOnBoard(taxiX + widthOfUnit, taxiY) == 3 || positionOnBoard(taxiX -widthOfUnit, taxiY) == 3
+     || positionOnBoard(taxiX, taxiY + widthOfUnit) == 3 || positionOnBoard(taxiX, taxiY - widthOfUnit) == 3)
+     nearPerson = true;
+}
+
 
 // ============================================================
 //  GameDisplay
@@ -303,6 +369,8 @@ void GameDisplay() {
 
     //draw the obstacle car
     
+    if(nearPerson == true)
+    drawSpaceMessage(taxiX, taxiY);
 
     // Draw the player's car
     drawTaxi();
@@ -311,7 +379,9 @@ void GameDisplay() {
     for (int i = 0; i < numOfObstacleCars; i++)
     drawObstacleCar(obstacleCars[i].X, obstacleCars[i].Y);      //draw obstacle cars
 
-    drawPerson();
+
+    for (int i = 0; i < numOfPeople; i++)
+    drawPerson(people[i].X, people[i].Y);
 
     // Show everything on screen (do not remove this line)
     glutSwapBuffers();
@@ -418,6 +488,8 @@ void Timer(int unused) {
     for (int i = 0; i < numOfObstacleCars; i++)
         moveObstacleCar(obstacleCars[i].X, obstacleCars[i].Y, obstacleCars[i].direction);
 
+    pickPerson();
+
     // Schedule the next Timer call (100 ms = 0.1 seconds from now)
     glutTimerFunc(100, Timer, 0);
 
@@ -504,6 +576,12 @@ int main(int argc, char* argv[]) {
     SetCanvasSize(windowWidth, windowHeight);      // set up the coordinate system
 
     spawnBoard[taxiY / widthOfUnit][taxiX / widthOfUnit] = 2;
+
+    numOfPeople = GetRandInRange(3, 6);
+    people = new person[numOfPeople];
+    
+    for (int i = 0; i < numOfPeople; i++)
+    spawnPerson(i);
 
     spawnObstacleCar();
     spawnObstacleCar();
