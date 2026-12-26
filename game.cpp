@@ -29,6 +29,11 @@ using namespace std;
 int carX = 400;
 int carY = 400;
 
+int numOfPeople;
+
+int personX = 1;
+int personY = 1;
+
 // The player's score (increases as the game progresses).
 int score = 0;
 
@@ -87,7 +92,7 @@ void drawELement(int position, int row, int column)
     int size = widthOfUnit - 2;
 
     if (spawnBoard[row][column] == 1)
-    DrawSquare(x, y, size, colors[SANDY_BROWN]);
+    DrawSquare(x, y, size, colors[SADDLE_BROWN]);
     else
     DrawSquare(x, y, size, colors[SNOW]);
 }
@@ -132,13 +137,16 @@ void SetCanvasSize(int width, int height) {
     glLoadIdentity();
 }
 
-
-// ============================================================
-//  drawCar
-//
-//  Draws the player's car as a white square at (carX, carY).
-//  To change the car's appearance, modify what's inside here.
-// ============================================================
+void drawPerson()
+{
+    DrawCircle(personX + 19, personY + 33, 6, colors[BLACK]);
+    DrawCircle(personX + 19, personY + 33, 4, colors[WHITE]);
+    DrawLine(personX + 10, personY + 17, personX + 18, personY + 24, 2, colors[BLACK]);
+    DrawLine(personX + 28, personY + 17, personX + 20, personY + 24, 2, colors[BLACK]);
+    DrawLine(personX + 19, personY + 27, personX + 19, personY + 10, 2, colors[BLACK]);
+    DrawLine(personX + 11, personY + 2, personX + 18, personY + 10, 2, colors[BLACK]);
+    DrawLine(personX + 27, personY + 2, personX + 20, personY + 10, 2, colors[BLACK]);
+}
 
 int taxiX = 0;
 int taxiY = widthOfUnit * 19;
@@ -225,14 +233,7 @@ void spawnObstacleCar()
     spawnBoard[car.Y / widthOfUnit][car.X / widthOfUnit] = 5;       //marks the position of the car in the spawn board
 }
 
-// ============================================================
-//  moveDemoCar
-//
-//  Automatically bounces the car left and right across the
-//  screen to demonstrate the Timer function.
-//  This is just an example – you can replace it with your
-//  own movement logic.
-// ============================================================
+
     //this logic is for obstacle cars, not the taxi
 void moveObstacleCar(int &X, int &Y, int &direction) {
 
@@ -309,6 +310,8 @@ void GameDisplay() {
     if (obstacleCarPresent == true)
     for (int i = 0; i < numOfObstacleCars; i++)
     drawObstacleCar(obstacleCars[i].X, obstacleCars[i].Y);      //draw obstacle cars
+
+    drawPerson();
 
     // Show everything on screen (do not remove this line)
     glutSwapBuffers();
