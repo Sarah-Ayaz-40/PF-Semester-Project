@@ -35,7 +35,8 @@ int score = 0;
 // Controls which direction the demo car is moving.
 // true  -> moving left
 // false -> moving right
-bool movingLeft = true;
+bool movingLeft = false;
+bool movingDown = false;
 
 //the element of the game
 int element = 0;     
@@ -45,25 +46,28 @@ bool canSpawn = false;
 //each unit of the board is a sqaure of width 50 pixel (windowWidth/20)
 int widthOfUnit = 40;
 
+int numOfObstacleCars = 0;
+
 int spawnBoard[20][20]
-    {{0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0},
-     {0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0},
-     {0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0},
-     {0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0},
-     {0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0},
-     {0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0},
-     {0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0},
-     {0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0},
-     {0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0},
-     {0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0},
-     {0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0},
-     {0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0},
-     {0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0},
-     {0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0},
-     {0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0},
-     {0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0},
-     {0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0},
-     {0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0},
+
+    {{0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0},
+     {0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0},
+     {0, 0, 1, 1, 1, 1, 1, 1, 0, 0, 1, 0, 0, 1, 1, 1, 1, 1, 0, 0},
+     {0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 0, 0, 0, 0},
+     {0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0},
+     {0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0},
+     {0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 1, 0, 1, 0, 0},
+     {0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0},
+     {0, 0, 0, 0, 1, 0, 0, 1, 0, 0, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0},
+     {0, 0, 0, 0, 1, 0, 0, 1, 0, 1, 1, 0, 0, 1, 1, 1, 1, 1, 0, 0},
+     {0, 0, 0, 0, 1, 0, 0, 1, 1, 0, 1, 1, 0, 0, 0, 0, 0, 1, 0, 0},
+     {0, 0, 0, 0, 1, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0},
+     {0, 0, 0, 0, 1, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 0, 0},
+     {0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 0, 1, 1, 1, 1, 1, 1, 0, 0, 0},
+     {0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0},
+     {0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0},
+     {0, 1, 1, 1, 0, 0, 1, 1, 1, 1, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0},
+     {0, 1, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0},
      {0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0},
      {0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0}};
 
@@ -82,19 +86,14 @@ void drawELement(int position, int row, int column)
     int y = widthOfUnit * row + 1;
     int size = widthOfUnit - 2;
 
-    switch (position)
-    {
-    case 1: DrawSquare(x, y, size, colors[YELLOW]);      break;
-    case 2: DrawSquare(x, y, size, colors[BROWN]);       break;
-    case 3: DrawSquare(x, y, size, colors[BEIGE]);       break;
-    case 4: DrawSquare(x, y, size, colors[LIGHT_GREEN]); break;
-    case 5: DrawSquare(x, y, size, colors[LIGHT_BLUE]);  break;
-    default: DrawSquare(x, y, size, colors[SNOW]);       break;
-    }
+    if (spawnBoard[row][column] == 1)
+    DrawSquare(x, y, size, colors[SANDY_BROWN]);
+    else
+    DrawSquare(x, y, size, colors[SNOW]);
 }
 
 
-bool checkSpwanValidation(int position)
+void checkSpwanValidation(int position)
 {
     if (position == 0)
     canSpawn = true;
@@ -153,40 +152,75 @@ void drawTaxi() {
     DrawCircle(taxiX + 28, taxiY + 18, 4, colors[BLACK]);
 }
 
-//Position of obstacle cars
-<<<<<<< HEAD
 
-const int NUM_OBSTACLE_CARS = 4;
-
-int obstacleCarX [NUM_OBSTACLE_CARS];       //these two are not defined over here because the random generator is seeded in main()
-int obstacleCarY [NUM_OBSTACLE_CARS];       //if i defined them here, i would get the same coords every time i run the game
-
-
-void assignCoordsToObstacleCars()
+int positionOnBoard(int X, int Y)
 {
-    for (int i = 0; i < NUM_OBSTACLE_CARS; i++)
-    {
-        obstacleCarX[i] = GetRandInRange(0, 20) * widthOfUnit;      
-        obstacleCarY[i] = GetRandInRange(0, 20) * widthOfUnit;
-    }
+    int Column = X / widthOfUnit;
+    int Row = Y / widthOfUnit;
+
+    return spawnBoard[Row][Column];
+}
+//Position of obstacle cars
+
+struct obstacleCar{
+    int X;
+    int Y;
+    int speed;
+    int direction;
+};
+
+obstacleCar* obstacleCars = new obstacleCar[numOfObstacleCars];
+
+void growObstacleCars()
+{
+    obstacleCar* bigger = new obstacleCar[numOfObstacleCars + 1];   
+
+    for (int i = 0; i < numOfObstacleCars; i++)                     
+        bigger[i] = obstacleCars[i];
+
+    delete[] obstacleCars;                                          
+    obstacleCars = bigger;                                          
+    bigger = NULL;
+    numOfObstacleCars++;                                           
 }
 
 
-void drawObstacleCars(int carNo){
-    DrawRectangle(obstacleCarX[carNo]-1, obstacleCarY[carNo] + 18 -1, 40 + 2, 9 +2, colors[BLACK]);
-    DrawRectangle(obstacleCarX[carNo] + 8 - 1, obstacleCarY[carNo] + 9 + 17 - 1, 24 + 2, 5 + 2, colors[BLACK]);
-    DrawRectangle(obstacleCarX[carNo], obstacleCarY[carNo] + 18, 40, 9, colors[TEAL]);
-    DrawRectangle(obstacleCarX[carNo] + 8, obstacleCarY[carNo] + 9 + 17, 24, 5, colors[TEAL]);
-    DrawCircle(obstacleCarX[carNo] + 11, obstacleCarY[carNo] + 18, 4, colors[BLACK]);
-    DrawCircle(obstacleCarX[carNo] + 28, obstacleCarY[carNo] + 18, 4, colors[BLACK]);
-=======
-int obstacleX = 0;
-int obstacleY = widthOfUnit * 19;
+void assignCoordsToObstacleCar(int &obstacleCarX, int &obstacleCarY)
+{
+    {
+        obstacleCarX = GetRandInRange(0, 20) * widthOfUnit;      
+        obstacleCarY = GetRandInRange(0, 20) * widthOfUnit;
+    }
+}
 
-void drawObstacleCar(){
-    DrawRectangle(obstacleX - 1, obstacleY + 18 - 1, 40 + 2, 9 + 2, colors[BLACK]);
-    DrawRectangle(obstacleX + 8 - 1, )
->>>>>>> fc9858a4ed6100225915c24197d25b212bccab86
+int assignDirectionToObstacleCar()
+{
+    return GetRandInRange(1, 5);
+};
+
+
+void drawObstacleCar(int obstacleCarX, int obstacleCarY){
+    DrawRectangle(obstacleCarX -1, obstacleCarY + 18 -1, 40 + 2, 9 +2, colors[BLACK]);
+    DrawRectangle(obstacleCarX + 8 - 1, obstacleCarY + 9 + 17 - 1, 24 + 2, 5 + 2, colors[BLACK]);
+    DrawRectangle(obstacleCarX, obstacleCarY + 18, 40, 9, colors[TEAL]);
+    DrawRectangle(obstacleCarX + 8, obstacleCarY + 9 + 17, 24, 5, colors[TEAL]);
+    DrawCircle(obstacleCarX + 11, obstacleCarY + 18, 4, colors[BLACK]);
+    DrawCircle(obstacleCarX + 28, obstacleCarY + 18, 4, colors[BLACK]);
+}
+
+bool obstacleCarPresent = false;
+
+void spawnObstacleCar()
+{
+    canSpawn = false;
+    growObstacleCars();
+    while (canSpawn == false){
+    assignCoordsToObstacleCar(obstacleCars[numOfObstacleCars-1].X, obstacleCars[numOfObstacleCars-1].Y);
+    int position = positionOnBoard(obstacleCars[numOfObstacleCars-1].X, obstacleCars[numOfObstacleCars-1].Y);
+    checkSpwanValidation(position);
+    }
+    obstacleCars[numOfObstacleCars-1].direction = assignDirectionToObstacleCar();
+    obstacleCarPresent = true;
 }
 
 // ============================================================
@@ -198,18 +232,43 @@ void drawObstacleCar(){
 //  own movement logic.
 // ============================================================
     //this logic is for obstacle cars, not the taxi
-void moveDemoCar() {
-    if (movingLeft) {
-        carX -= 10;             // move left by 10 pixels
-        if (carX < 100) {
-            movingLeft = false; // reverse direction at the left edge       
-        }
-    } else {
-        carX += 10;             // move right by 10 pixels
-        if (carX > 900) {
-            movingLeft = true;  // reverse direction at the right edge
-        }
+void moveObstacleCar(int &X, int &Y, int &direction) {
+
+    int nextX = X;
+    int nextY = Y;
+    int nextColumn;
+    int nextRow;
+        if (direction == 1) {
+        if (nextX >= widthOfUnit)
+            nextX -= widthOfUnit;
     }
+
+    else if (direction == 2) {
+        if (nextX < 800 - widthOfUnit)
+            nextX += widthOfUnit;
+    }
+
+    else if (direction == 3) {
+        if (nextY < 800 - widthOfUnit)
+            nextY += widthOfUnit;
+    }
+
+    else if (direction == 4) {
+        if (nextY >= widthOfUnit)
+            nextY -= widthOfUnit;
+    }
+    nextColumn = nextX / widthOfUnit;
+    nextRow = nextY / widthOfUnit;
+    if ((nextX == X && nextY == Y) || spawnBoard[nextRow][nextColumn] != 0)
+    {
+        direction = assignDirectionToObstacleCar();
+    }
+
+    else {
+        X = nextX;
+        Y = nextY;
+    }
+    
 }
 
 
@@ -235,17 +294,15 @@ void GameDisplay() {
     // Draw Grid
     boardGrid();
 
-<<<<<<< HEAD
     //draw the obstacle car
-    for (int i = 0; i < NUM_OBSTACLE_CARS; i++)
-    {
-        drawObstacleCars(i);
-    }
+    
 
-=======
->>>>>>> fc9858a4ed6100225915c24197d25b212bccab86
     // Draw the player's car
     drawTaxi();
+
+    if (obstacleCarPresent == true)
+    for (int i = 0; i < numOfObstacleCars; i++)
+    drawObstacleCar(obstacleCars[i].X, obstacleCars[i].Y);      //draw obstacle cars
 
     // Show everything on screen (do not remove this line)
     glutSwapBuffers();
@@ -267,6 +324,10 @@ void NonPrintableKeys(int key, int x, int y) {
 
     int nextX = taxiX;
     int nextY = taxiY;
+    
+    int column = taxiX/widthOfUnit;
+    int row = taxiY/widthOfUnit;
+
 
     if (key == GLUT_KEY_LEFT) {
         if (nextX >= widthOfUnit)
@@ -292,11 +353,10 @@ void NonPrintableKeys(int key, int x, int y) {
     int nextRow = nextY / widthOfUnit;
 
     if (spawnBoard[nextRow][nextColumn] == 0){
+        spawnBoard[row][column] = 0;
         taxiX = nextX;
         taxiY = nextY;
-    }
-    else {
-        //the car should look for another route but idk how to do it
+        spawnBoard[nextRow][nextColumn] = 2;
     }
 
     glutPostRedisplay();
@@ -345,8 +405,9 @@ void PrintableKeys(unsigned char key, int x, int y) {
 // ============================================================
 void Timer(int unused) {
 
-    // Move the demo car back and forth automatically
-    moveDemoCar();
+    // Move obstacle cars
+    for (int i = 0; i < numOfObstacleCars; i++)
+        moveObstacleCar(obstacleCars[i].X, obstacleCars[i].Y, obstacleCars[i].direction);
 
     // Schedule the next Timer call (100 ms = 0.1 seconds from now)
     glutTimerFunc(100, Timer, 0);
@@ -424,8 +485,7 @@ int main(int argc, char* argv[]) {
     int windowHeight = 800;
 
     InitRandomizer();   // seed the random number generator
-
-    assignCoordsToObstacleCars();
+    
 
     glutInit(&argc, argv);                         // initialize the graphics library
     glutInitDisplayMode(GLUT_DOUBLE | GLUT_RGBA);  // use double-buffering for smooth animation
@@ -433,6 +493,13 @@ int main(int argc, char* argv[]) {
     glutInitWindowSize(windowWidth, windowHeight); // size of the window in pixels
     glutCreateWindow("Rush Hour - Department of Computing"); // window title bar text
     SetCanvasSize(windowWidth, windowHeight);      // set up the coordinate system
+
+    spawnBoard[taxiY / widthOfUnit][taxiX / widthOfUnit] = 2;
+
+    spawnObstacleCar();
+    spawnObstacleCar();
+    spawnObstacleCar();
+    spawnObstacleCar();
 
     // Tell the library which functions to call for each event:
     glutDisplayFunc(GameDisplay);           // draw the scene
