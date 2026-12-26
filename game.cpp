@@ -221,6 +221,8 @@ void spawnObstacleCar()
     }
     obstacleCars[numOfObstacleCars-1].direction = assignDirectionToObstacleCar();
     obstacleCarPresent = true;
+    obstacleCar& car = obstacleCars[numOfObstacleCars-1];
+    spawnBoard[car.Y / widthOfUnit][car.X / widthOfUnit] = 5;       //marks the position of the car in the spawn board
 }
 
 // ============================================================
@@ -236,6 +238,8 @@ void moveObstacleCar(int &X, int &Y, int &direction) {
 
     int nextX = X;
     int nextY = Y;
+    int column = X / widthOfUnit;
+    int row = Y / widthOfUnit;
     int nextColumn;
     int nextRow;
         if (direction == 1) {
@@ -261,12 +265,14 @@ void moveObstacleCar(int &X, int &Y, int &direction) {
     nextRow = nextY / widthOfUnit;
     if ((nextX == X && nextY == Y) || spawnBoard[nextRow][nextColumn] != 0)
     {
+        
         direction = assignDirectionToObstacleCar();
     }
-
     else {
+        spawnBoard[row][column]=0;
         X = nextX;
         Y = nextY;
+        spawnBoard[nextRow][nextColumn]=5;
     }
     
 }
