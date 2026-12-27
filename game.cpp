@@ -503,6 +503,132 @@ void dropPerson()
     }
 }
 
+// checks if there's a person nearby
+bool isNearPerson(int x, int y)
+{
+    int candidateRow = y / widthOfUnit;
+    int candidateColumn = x / widthOfUnit;
+
+    for (int i = 0; i < numOfPeople; i++)
+    {
+
+        if (people[i].active == false &&
+            people[i].dropLocationX == 0 &&
+            people[i].dropLocationY == 0)
+        {
+            continue;
+        }
+
+        if (people[i].active == true)
+        {
+            int personRow = people[i].Y / widthOfUnit;
+            int personColumn = people[i].X / widthOfUnit;
+
+            if (abs(candidateRow - personRow) <= 1 &&
+                abs(candidateColumn - personColumn) <= 1)
+            {
+                return true;
+            }
+        }
+
+        if (people[i].dropLocationX != 0 ||
+            people[i].dropLocationY != 0)
+        {
+            int dropRow = people[i].dropLocationY / widthOfUnit;
+            int dropColumn = people[i].dropLocationX / widthOfUnit;
+
+            if (abs(candidateRow - dropRow) <= 1 &&
+                abs(candidateColumn - dropColumn) <= 1)
+            {
+                return true;
+            }
+        }
+    }
+
+    return false;
+}
+
+
+//tress and trashcans static obstacles hain
+struct staticObstacle
+{
+    int X;
+    int Y;
+    int type;
+};
+
+int numOfStaticObstacles = 0;
+staticObstacle* staticObstacles = new staticObstacle[numOfStaticObstacles];
+
+void drawTree(int X, int Y)
+{
+
+    DrawRectangle(X + 16, Y + 20, 8, 16, colors[BROWN]);
+
+
+    DrawCircle(X + 20, Y + 15, 12, colors[GREEN]);
+    DrawCircle(X + 13, Y + 19, 8, colors[DARK_GREEN]);
+    DrawCircle(X + 27, Y + 19, 8, colors[DARK_GREEN]);
+}
+
+void drawTrashCan(int X, int Y)
+{
+    DrawRectangle(X + 10, Y + 13, 20, 22, colors[GRAY]);
+
+    DrawRectangle(X + 8, Y + 9, 24, 4, colors[DARK_GRAY]);
+
+    DrawRectangle(X + 15, Y + 17, 2, 14, colors[DARK_GRAY]);
+    DrawRectangle(X + 23, Y + 17, 2, 14, colors[DARK_GRAY]);
+}
+
+void growStaticObstacles()
+{
+    staticObstacle* bigger = new staticObstacle[numOfStaticObstacles + 1];
+
+    for (int i = 0; i < numOfStaticObstacles; i++)
+    {
+        bigger[i] = staticObstacles[i];
+    }
+
+    delete[] staticObstacles;
+    staticObstacles = bigger;
+    numOfStaticObstacles++;
+}
+
+void spawnStaticObstacle()
+{
+    int X, Y;
+    bool validPosition = false;
+
+    for (int attempt = 0; attempt < 100; attempt++)
+    {
+        X = GetRandInRange(0, 19) * widthOfUnit;
+        Y = GetRandInRange(0, 19) * widthOfUnit;
+
+        if (positionOnBoard(X, Y) == 0 &&
+            !isNearPerson(X, Y))
+        {
+            validPosition = true;
+            break;
+        }
+    }
+
+    if (!validPosition)
+        return;
+
+    growStaticObstacles();
+
+    staticObstacles[numOfStaticObstacles - 1].X = X;
+    staticObstacles[numOfStaticObstacles - 1].Y = Y;
+
+    // tree = 1 ; trash can = 2
+    staticObstacles[numOfStaticObstacles - 1].type =
+        GetRandInRange(1, 2);
+
+    // Mark cell taken
+    spawnBoard[Y / widthOfUnit][X / widthOfUnit] = 4;
+}
+
 
 bool canDeduct()
 {
