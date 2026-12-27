@@ -66,6 +66,10 @@ int ticksUntilSpawn = 0;
 
 int gameStartTime = 0;
 
+int lastDeductionTime = -1000;  //-100 so that the very first hit is allowed
+
+bool allowScoreDeduction = true;
+
 int spawnBoard[20][20]
 
     {{0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0},
@@ -443,6 +447,19 @@ void dropPerson()
 }
 
 
+bool canDeduct()
+{
+    return glutGet(GLUT_ELAPSED_TIME) - lastDeductionTime >= 350;
+}
+
+void deductScore(int points)
+{
+    if(canDeduct())
+    {
+        score -= points;
+        lastDeductionTime = glutGet(GLUT_ELAPSED_TIME);
+    }
+}
 
 // ============================================================
 //  GameDisplay
@@ -541,13 +558,27 @@ void NonPrintableKeys(int key, int x, int y) {
     int nextColumn = nextX / widthOfUnit;
     int nextRow = nextY / widthOfUnit;
 
-    if (spawnBoard[nextRow][nextColumn] == 0){
-        spawnBoard[row][column] = 0;
+    int target = spawnBoard[nextRow][nextColumn];
+
+    if (target == 0)
+    {
         taxiX = nextX;
         taxiY = nextY;
         spawnBoard[nextRow][nextColumn] = 2;
+        spawnBoard[row][column] = 0;
     }
-
+    else if (target == 3)       //hits a person
+    {
+        deductScore(5);
+    }
+    else if (target == 5)       //hits a car
+    {
+        deductScore(2);  //for yellow taxi
+    }
+    else if (target == 4 )   //hits object obstacle (tree or trash can)
+    {
+        deductScore(4);      // for yellow taxi
+    }
     glutPostRedisplay();
 }
 
