@@ -75,7 +75,38 @@ const int PLAYING = 2;
 const int GAME_OVER = 3;
 const int LEADERBOARD = 4;
 
-int gameState = PLAYING; 
+int gameState = MENU; 
+
+int lastMoveTime = 0;
+
+bool isRedTaxi = false;
+
+int carPenalty = 0;          // hitting another car
+int obstaclePenalty = 0;     // hitting a tree or box
+int personPenalty = 5;       // same for both taxis, so it can stay fixed
+int moveDelay = 0;           // minimum ms between taxi moves (for the speed difference)
+
+
+void applyTaxiColor()
+{
+    if (isRedTaxi)
+    {
+        carPenalty = 3;
+        obstaclePenalty = 2;
+        moveDelay = 200;     // slower
+    }
+    else   // yellow
+    {
+        carPenalty = 2;
+        obstaclePenalty = 4;
+        moveDelay = 120;     // faster
+    }
+}
+
+int menuStep = 0;
+
+string playerName;
+
 
 int spawnBoard[20][20]
 
@@ -193,8 +224,14 @@ int taxiY = widthOfUnit * 19;
 void drawTaxi() {
     DrawRectangle(taxiX-1, taxiY + 18 -1, 40 + 2, 9 +2, colors[BLACK]);
     DrawRectangle(taxiX + 8 - 1, taxiY + 9 + 17 - 1, 24 + 2, 5 + 2, colors[BLACK]);
+    if (!isRedTaxi){
     DrawRectangle(taxiX, taxiY + 18, 40, 9, colors[ORANGE]);
     DrawRectangle(taxiX + 8, taxiY + 9 + 17, 24, 5, colors[ORANGE]);
+    }
+    else{
+    DrawRectangle(taxiX, taxiY + 18, 40, 9, colors[RED]);
+    DrawRectangle(taxiX + 8, taxiY + 9 + 17, 24, 5, colors[RED]);
+    }
     DrawCircle(taxiX + 11, taxiY + 18, 4, colors[BLACK]);
     DrawCircle(taxiX + 28, taxiY + 18, 4, colors[BLACK]);
 }
@@ -483,6 +520,32 @@ void deductScore(int points)
     
 }
 
+void drawMenu()
+{
+    DrawSquare(0,0, 810, colors[BLACK]);
+    DrawString(300, 500, "RUSH HOUR", colors[RED]);
+
+    if (menuStep == 0)
+    {
+        DrawString(250, 440, "1 - Play game", colors[WHITE]);
+        DrawString(250, 410, "2 - View leaderboard", colors[WHITE]);
+    }
+    else if (menuStep == 1)
+    {
+        DrawString(250, 440, "Choose your taxi:", colors[WHITE]);
+        DrawString(250, 410, "1 - Red   2 - Yellow   3 - Random", colors[WHITE]);
+    }
+    else if (menuStep == 2)
+    {
+        DrawString(250, 440, "Enter your name:", colors[WHITE]);
+        int boxX = 250, boxY = 390, boxW = 260, boxH = 40;
+        DrawRectangle(boxX - 2, boxY - 2, boxW + 4, boxH + 4, colors[BLACK]);   // border
+        DrawRectangle(boxX, boxY, boxW, boxH, colors[WHITE]);
+        DrawString(boxX + 8, boxY + 10, playerName, colors[BLACK]);
+        DrawString(250, 360, "Press Enter to start", colors[WHITE]);
+    }
+}
+
 void drawGame()
 {
     boardGrid();
@@ -532,6 +595,8 @@ void drawGameOver()
 
 void startNewGame()
 {
+    menuStep = 0;
+    applyTaxiColor();
     for (int r = 0; r < 20; r++)
     for (int c = 0; c < 20; c++)
         if (spawnBoard[r][c] != 1)
@@ -584,6 +649,9 @@ void GameDisplay() {
     glClearColor(0.662745098039216, 0.662745098039216, 0.662745098039216, 1);
     glClear(GL_COLOR_BUFFER_BIT);   // apply the background color
 
+    if (gameState == MENU)
+    drawMenu();
+
     if (gameState == PLAYING)
     drawGame();
     else if (gameState == GAME_OVER)
@@ -608,6 +676,7 @@ void GameDisplay() {
 void NonPrintableKeys(int key, int x, int y) {
 
     if (gameState != PLAYING) return;       //if game is not running these commands dont play
+    if (glutGet(GLUT_ELAPSED_TIME) - lastMoveTime < moveDelay) return;
     int nextX = taxiX;
     int nextY = taxiY;
     
@@ -646,19 +715,20 @@ void NonPrintableKeys(int key, int x, int y) {
         taxiY = nextY;
         spawnBoard[nextRow][nextColumn] = 2;
         spawnBoard[row][column] = 0;
+        lastMoveTime = glutGet(GLUT_ELAPSED_TIME);
     }
     else if (target == 3)       //hits a person
     {
-        deductScore(5);
+        deductScore(personPenalty);
 
     }
     else if (target == 5)       //hits a car
     {
-        deductScore(2);  //for yellow taxi
+        deductScore(carPenalty);  //for yellow taxi
     }
     else if (target == 4 )   //hits object obstacle (tree or trash can)
     {
-        deductScore(4);      // for yellow taxi
+        deductScore(obstaclePenalty);      // for yellow taxi
     }
     glutPostRedisplay();
 }
@@ -682,6 +752,52 @@ void PrintableKeys(unsigned char key, int x, int y) {
         delete[] obstacleCars;
         obstacleCars = NULL;
         exit(0);
+    }
+
+    if(gameState == MENU)
+    {
+        if (menuStep == 0)
+        {
+            if(key == '1')
+            menuStep = 1;
+            else if (key == '2')
+            gameState = LEADERBOARD;
+        }
+        else if (menuStep == 1)
+        {
+            if (key == '1')
+            isRedTaxi = true;
+            else if (key == '2')
+            isRedTaxi = false;
+            else if (key == '3')
+            {
+                int temp = GetRandInRange(1,3);
+                if (temp == 1)
+                isRedTaxi = false;
+                else
+                isRedTaxi = true;
+            }
+            if (key =='1' || key == '2' || key == '3')
+            menuStep = 2;
+        }
+        else if (menuStep == 2 ){
+            if(key == 13){
+                if (playerName.size() > 0){
+                gameState = PLAYING;
+                 startNewGame();
+                }
+            }
+            else if (key == 8 || key == 127)                 // Backspace & delete
+            {
+                if (playerName.size() > 0){
+                playerName.erase(playerName.size() - 1);
+                }
+            }
+            else if (key > 32 && key <= 126 && playerName.size() < 12){   // range of alphabets
+                
+                playerName += (char)key;                     // (char) converts ascii value to the actual character
+                }
+            }
     }
 
     if (key == ' ')
@@ -838,7 +954,6 @@ int main(int argc, char* argv[]) {
     glutCreateWindow("Rush Hour - Department of Computing"); // window title bar text
     SetCanvasSize(windowWidth, windowHeight);      // set up the coordinate system
 
-    startNewGame();
 
     // Tell the library which functions to call for each event:
     glutDisplayFunc(GameDisplay);           // draw the scene
