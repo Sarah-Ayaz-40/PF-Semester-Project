@@ -59,7 +59,8 @@ bool carrying = false;
 int carriedDropX;
 int carriedDropY;
 
-int peoplePicked = 0;
+int peoplePicked = 0;  // to increase obstacle car speed
+int peoplePicked2 = 0;  // to increase taxi speed
 
 int ticksUntilSpawn = 0;
 
@@ -85,6 +86,9 @@ int obstaclePenalty = 0;     // hitting a tree or box
 int personPenalty = 5;       // same for both taxis, so it can stay fixed
 int moveDelay = 0;           // minimum ms between taxi moves (for the speed difference)
 
+int carInterval = 250;      //for the obstacle cars
+const int MIN_CAR_INTERVAL = 40;
+
 
 void applyTaxiColor()
 {
@@ -92,13 +96,13 @@ void applyTaxiColor()
     {
         carPenalty = 3;
         obstaclePenalty = 2;
-        moveDelay = 200;     // slower
+        moveDelay = 130;     // slower
     }
     else   // yellow
     {
         carPenalty = 2;
         obstaclePenalty = 4;
-        moveDelay = 120;     // faster
+        moveDelay = 80;     // faster
     }
 }
 
@@ -497,7 +501,14 @@ void dropPerson()
             if (peoplePicked == 2)
             {
                 spawnObstacleCar();
+                if (carInterval > MIN_CAR_INTERVAL)
+                carInterval -= 10;      //makes the cars faster
                 peoplePicked = 0;
+            }
+            if(peoplePicked2 == 5)
+            {
+                if (moveDelay > MIN_CAR_INTERVAL)
+                moveDelay -= 15;
             }
         }
     }
@@ -563,12 +574,11 @@ staticObstacle* staticObstacles = new staticObstacle[numOfStaticObstacles];
 void drawTree(int X, int Y)
 {
 
-    DrawRectangle(X + 16, Y + 20, 8, 16, colors[BROWN]);
+    DrawRectangle(X + 16, Y + 4, 8, 16, colors[BROWN]);
 
-
-    DrawCircle(X + 20, Y + 15, 12, colors[GREEN]);
-    DrawCircle(X + 13, Y + 19, 8, colors[DARK_GREEN]);
-    DrawCircle(X + 27, Y + 19, 8, colors[DARK_GREEN]);
+    DrawCircle(X + 20, Y + 25, 12, colors[GREEN]);
+    DrawCircle(X + 13, Y + 21, 8, colors[DARK_GREEN]);
+    DrawCircle(X + 27, Y + 21, 8, colors[DARK_GREEN]);
 }
 
 void drawTrashCan(int X, int Y)
@@ -623,7 +633,7 @@ void spawnStaticObstacle()
 
     // tree = 1 ; trash can = 2
     staticObstacles[numOfStaticObstacles - 1].type =
-        GetRandInRange(1, 2);
+        GetRandInRange(1, 3);
 
     // Mark cell taken
     spawnBoard[Y / widthOfUnit][X / widthOfUnit] = 4;
@@ -642,6 +652,16 @@ void deductScore(int points)
         score -= points;
         lastDeductionTime = glutGet(GLUT_ELAPSED_TIME);
     }
+    
+}
+
+void drawLeaderboard()
+{
+    DrawSquare(0,0, 810, colors[BLACK]); 
+    DrawString(360,460,"No Entries", colors[WHITE]);
+    int x = 40, y = 40;
+    DrawString(x,y,"Press Esc to quit", colors[WHITE]);
+    DrawString(x,y+25,"Press 1 to go back to Menu", colors[WHITE]);
     
 }
 
@@ -674,6 +694,19 @@ void drawMenu()
 void drawGame()
 {
     boardGrid();
+
+    // Draw static obstacles
+    for (int i = 0; i < numOfStaticObstacles; i++)
+    {
+        if (staticObstacles[i].type == 1)
+        {
+            drawTree(staticObstacles[i].X, staticObstacles[i].Y);
+        }
+        else if (staticObstacles[i].type == 2)
+        {
+            drawTrashCan(staticObstacles[i].X, staticObstacles[i].Y);
+        }
+    }
     
     drawTimer();
     
@@ -731,6 +764,14 @@ void startNewGame()
     taxiY = widthOfUnit * 19;
     spawnBoard[taxiY / widthOfUnit][taxiX / widthOfUnit] = 2;
 
+    carInterval = 250;
+
+    delete[] staticObstacles;
+    staticObstacles = new staticObstacle[0];
+    numOfStaticObstacles = 0;
+    for (int i = 0; i < 8; i++)        
+        spawnStaticObstacle();
+
     // numbers and flags
     score = 0;
     carrying = false;
@@ -776,6 +817,9 @@ void GameDisplay() {
 
     if (gameState == MENU)
     drawMenu();
+
+    if (gameState == LEADERBOARD)
+    drawLeaderboard();
 
     if (gameState == PLAYING)
     drawGame();
@@ -944,6 +988,11 @@ void PrintableKeys(unsigned char key, int x, int y) {
     if (key == 'z' || key == 'Z') startNewGame();
     else if (key == 'x' || key == 'X') gameState = LEADERBOARD;
 }
+    if (gameState == LEADERBOARD)
+    {
+        if (key == '1')
+        gameState == MENU;
+    }
 
     glutPostRedisplay();    // redraw the screen after the key press
 }
@@ -993,7 +1042,7 @@ void Timer(int unused) {
     }
 
     // Schedule the next Timer call (100 ms = 0.1 seconds from now)
-    glutTimerFunc(100, Timer, 0);
+    glutTimerFunc(carInterval, Timer, 0);
 
     glutPostRedisplay();    // redraw the screen after each timer tick
 }
