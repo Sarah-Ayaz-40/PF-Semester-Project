@@ -1,6 +1,6 @@
 //---------------------Rush Hour--------------------------
-//Name: Sarah Ayaz       Reg No. 260201081
-//Name: Aymen Qaiser     Reg No. 260201083
+//Name: Sarah Ayaz       Reg No. 260201081      Section: CS 07-B
+//Name: Aymen Qaiser     Reg No. 260201083      Section: CS 07-B
 
 
 // ============================================================
@@ -88,6 +88,9 @@ int moveDelay = 0;           // minimum ms between taxi moves (for the speed dif
 
 int carInterval = 250;      //for the obstacle cars
 const int MIN_CAR_INTERVAL = 40;
+
+int taxiRow;
+int taxiColumn;
 
 
 void applyTaxiColor()
@@ -252,8 +255,9 @@ int positionOnBoard(int X, int Y)
 struct obstacleCar{
     int X;
     int Y;
-    int speed;
     int direction;
+    int carRow;
+    int carColumn;
 };
 
 obstacleCar* obstacleCars = new obstacleCar[numOfObstacleCars];
@@ -1037,10 +1041,7 @@ void Timer(int unused) {
     {
         gameState = GAME_OVER;
     }
-    if (score >= 100)
-        gameState = GAME_OVER;
     }
-
     // Schedule the next Timer call (100 ms = 0.1 seconds from now)
     glutTimerFunc(carInterval, Timer, 0);
 
