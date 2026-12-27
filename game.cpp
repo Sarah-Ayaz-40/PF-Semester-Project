@@ -70,6 +70,12 @@ int lastDeductionTime = -1000;  //-100 so that the very first hit is allowed
 
 bool allowScoreDeduction = true;
 
+const int MENU = 1;
+const int PLAYING = 2;
+const int GAME_OVER = 3;
+
+int gameState = PLAYING; 
+
 int spawnBoard[20][20]
 
     {{0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0},
@@ -270,15 +276,29 @@ void personLocation(int personNum)
     }
 
 }
+bool isReservedDropCell(int x, int y)
+{
+    if (carrying && x == carriedDropX && y == carriedDropY)
+        return true;                                  // the passenger in the taxi
+
+    for (int i = 0; i < numOfPeople; i++)             // waiting people's destinations
+        if (people[i].active &&
+            people[i].dropLocationX == x && people[i].dropLocationY == y)
+            return true;
+
+    return false;
+}
 
 void spawnPerson(int personNo)
 {
     canSpawn = false;
-    while (canSpawn == false){
+    while (canSpawn == false) {
     assignCoords(people[personNo].X, people[personNo].Y);
     int position = positionOnBoard(people[personNo].X, people[personNo].Y);
     checkSpwanValidation(position);
-    }
+    if (isReservedDropCell(people[personNo].X, people[personNo].Y))
+        canSpawn = false;
+}
     people[personNo].active = true;
     person& per = people[personNo];
     spawnBoard[per.Y / widthOfUnit][per.X / widthOfUnit] = 3;
@@ -459,28 +479,11 @@ void deductScore(int points)
         score -= points;
         lastDeductionTime = glutGet(GLUT_ELAPSED_TIME);
     }
+    
 }
 
-// ============================================================
-//  GameDisplay
-//
-//  This function is called automatically every frame to draw
-//  everything on screen.
-//
-//  ORDER MATTERS: things drawn later appear on top of things
-//  drawn earlier (like layers of paper).
-//
-//  To add new objects, call drawing functions from util.h here.
-// ============================================================
-void GameDisplay() {
-
-    // --- Set background color (Red, Green, Blue, Alpha) ---
-    // All values are between 0.0 (dark) and 1.0 (bright).
-    // Currently set to solid black.
-    glClearColor(0.662745098039216, 0.662745098039216, 0.662745098039216, 1);
-    glClear(GL_COLOR_BUFFER_BIT);   // apply the background color
-
-    // Draw Grid
+void drawGame()
+{
     boardGrid();
     
     drawTimer();
@@ -509,6 +512,43 @@ void GameDisplay() {
    drawTaxi();
 
    drawScoreBoard();
+}
+
+void drawGameOver()
+{
+    DrawSquare(0,0,810,colors[BLACK]);
+    int X = 320;
+    int Y = 450;
+    if (score < 100)
+    DrawString (X,Y,"GAME OVER", colors[RED]);
+    else
+    DrawString (X,Y,"YOU WIN", colors[GREEN]);
+    DrawString (X+20, Y- 25, "Score: " + Num2Str(score), colors[WHITE]);
+}
+
+// ============================================================
+//  GameDisplay
+//
+//  This function is called automatically every frame to draw
+//  everything on screen.
+//
+//  ORDER MATTERS: things drawn later appear on top of things
+//  drawn earlier (like layers of paper).
+//
+//  To add new objects, call drawing functions from util.h here.
+// ============================================================
+void GameDisplay() {
+
+    // --- Set background color (Red, Green, Blue, Alpha) ---
+    // All values are between 0.0 (dark) and 1.0 (bright).
+    // Currently set to solid black.
+    glClearColor(0.662745098039216, 0.662745098039216, 0.662745098039216, 1);
+    glClear(GL_COLOR_BUFFER_BIT);   // apply the background color
+
+    if (gameState == PLAYING)
+    drawGame();
+    else if (gameState == GAME_OVER)
+    drawGameOver();
 
     // Show everything on screen (do not remove this line)
     glutSwapBuffers();
@@ -528,6 +568,7 @@ void GameDisplay() {
 //this logic is for the player taxi
 void NonPrintableKeys(int key, int x, int y) {
 
+    if (gameState != PLAYING) return;       //if game is not running these commands dont play
     int nextX = taxiX;
     int nextY = taxiY;
     
@@ -570,6 +611,7 @@ void NonPrintableKeys(int key, int x, int y) {
     else if (target == 3)       //hits a person
     {
         deductScore(5);
+
     }
     else if (target == 5)       //hits a car
     {
@@ -605,6 +647,7 @@ void PrintableKeys(unsigned char key, int x, int y) {
 
     if (key == ' ')
     {
+        if (gameState != PLAYING) return;
         int index = findAdjacentPerson();
         if (index != -1 && carrying == false)
         {
@@ -639,6 +682,7 @@ void PrintableKeys(unsigned char key, int x, int y) {
 void Timer(int unused) {
 
     // Move obstacle cars
+    if (gameState == PLAYING){
     for (int i = 0; i < numOfObstacleCars; i++)
         moveObstacleCar(obstacleCars[i].X, obstacleCars[i].Y, obstacleCars[i].direction);
 
@@ -657,11 +701,8 @@ void Timer(int unused) {
 
     if (secondsLeft() == 0)
     {
-        delete[] people;
-        people = NULL;
-        delete[] obstacleCars;
-        obstacleCars = NULL;
-        exit(0);
+        gameState = GAME_OVER;
+    }
     }
 
     // Schedule the next Timer call (100 ms = 0.1 seconds from now)
