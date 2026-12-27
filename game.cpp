@@ -73,6 +73,7 @@ bool allowScoreDeduction = true;
 const int MENU = 1;
 const int PLAYING = 2;
 const int GAME_OVER = 3;
+const int LEADERBOARD = 4;
 
 int gameState = PLAYING; 
 
@@ -298,7 +299,7 @@ void spawnPerson(int personNo)
     checkSpwanValidation(position);
     if (isReservedDropCell(people[personNo].X, people[personNo].Y))
         canSpawn = false;
-}
+    }
     people[personNo].active = true;
     person& per = people[personNo];
     spawnBoard[per.Y / widthOfUnit][per.X / widthOfUnit] = 3;
@@ -522,8 +523,46 @@ void drawGameOver()
     if (score < 100)
     DrawString (X,Y,"GAME OVER", colors[RED]);
     else
-    DrawString (X,Y,"YOU WIN", colors[GREEN]);
+    DrawString (X + 20,Y,"YOU WIN", colors[GREEN]);
     DrawString (X+20, Y- 25, "Score: " + Num2Str(score), colors[WHITE]);
+    DrawString(X - 60, Y - 70, "Press Z to play again", colors[WHITE]);
+    DrawString(X - 60, Y - 95, "Press X to see leaderboard", colors[WHITE]);
+    DrawString(X - 60, Y - 120, "Press Esc to quit", colors[WHITE]);
+}
+
+void startNewGame()
+{
+    for (int r = 0; r < 20; r++)
+    for (int c = 0; c < 20; c++)
+        if (spawnBoard[r][c] != 1)
+            spawnBoard[r][c] = 0;
+
+    taxiX = 0;
+    taxiY = widthOfUnit * 19;
+    spawnBoard[taxiY / widthOfUnit][taxiX / widthOfUnit] = 2;
+
+    // numbers and flags
+    score = 0;
+    carrying = false;
+    peoplePicked = 0;
+    lastDeductionTime = -1000;
+    ticksUntilSpawn = GetRandInRange(50, 201);
+
+    // people: all slots empty, then spawn 5
+    for (int i = 0; i < numOfPeople; i++)
+        people[i].active = false;
+    for (int i = 0; i < numOfPeople; i++)
+        spawnPerson(i);
+
+    // cars: throw the old array away and start from zero
+    delete[] obstacleCars;
+    obstacleCars = new obstacleCar[0];
+    numOfObstacleCars = 0;
+    spawnObstacleCar();
+
+    // clock and state
+    gameStartTime = glutGet(GLUT_ELAPSED_TIME);
+    gameState = PLAYING;
 }
 
 // ============================================================
@@ -659,6 +698,11 @@ void PrintableKeys(unsigned char key, int x, int y) {
             dropPerson();
         }
     }
+    if (gameState == GAME_OVER)
+{
+    if (key == 'z' || key == 'Z') startNewGame();
+    else if (key == 'x' || key == 'X') gameState = LEADERBOARD;
+}
 
     glutPostRedisplay();    // redraw the screen after the key press
 }
@@ -696,13 +740,15 @@ void Timer(int unused) {
             if (slot!= -1)
             spawnPerson(slot);
         }
-        ticksUntilSpawn = GetRandInRange(30, 101);
+        ticksUntilSpawn = GetRandInRange(50, 201);
     }
 
     if (secondsLeft() == 0)
     {
         gameState = GAME_OVER;
     }
+    if (score >= 100)
+        gameState = GAME_OVER;
     }
 
     // Schedule the next Timer call (100 ms = 0.1 seconds from now)
@@ -782,7 +828,6 @@ int main(int argc, char* argv[]) {
 
     InitRandomizer();   // seed the random number generator
 
-    ticksUntilSpawn = GetRandInRange(30, 101);
 
     
 
@@ -793,14 +838,7 @@ int main(int argc, char* argv[]) {
     glutCreateWindow("Rush Hour - Department of Computing"); // window title bar text
     SetCanvasSize(windowWidth, windowHeight);      // set up the coordinate system
 
-    spawnBoard[taxiY / widthOfUnit][taxiX / widthOfUnit] = 2;
-    gameStartTime = glutGet(GLUT_ELAPSED_TIME); //time when the game starts
-
-    
-    for (int i = 0; i < numOfPeople; i++)
-    spawnPerson(i);
-
-    spawnObstacleCar();
+    startNewGame();
 
     // Tell the library which functions to call for each event:
     glutDisplayFunc(GameDisplay);           // draw the scene
