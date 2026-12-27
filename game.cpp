@@ -1,3 +1,9 @@
+
+//---------------------Rush Hour--------------------------
+//Name: Sarah Ayaz       Reg No. 260201081
+//Name: Aymen Qaiser     Reg No. 260201083
+
+
 // ============================================================
 //  game.cpp  –  Rush Hour Game
 //  Department of Computing
@@ -49,6 +55,17 @@ int widthOfUnit = 40;
 
 int numOfObstacleCars = 0;
 
+bool carrying = false;
+
+int carriedDropX;
+int carriedDropY;
+
+int peoplePicked = 0;
+
+int ticksUntilSpawn = 0;
+
+int gameStartTime = 0;
+
 int spawnBoard[20][20]
 
     {{0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0},
@@ -75,10 +92,10 @@ int spawnBoard[20][20]
 
 //legend for elements:
    // 0 = blank
-   // 1 =  bulding
+   // 1 = bulding
    // 2 = taxi
-   // 3 = persom
-   // 4 = deliver location (not used)
+   // 3 = person
+   // 4 = obstacles
    // 5 = obstacle car
 
 void drawELement(int position, int row, int column)
@@ -91,6 +108,31 @@ void drawELement(int position, int row, int column)
     DrawSquare(x, y, size, colors[SANDY_BROWN]);
     else
     DrawSquare(x, y, size, colors[SNOW]);
+}
+
+void drawScoreBoard()
+{
+    int x = 680;
+    int y = 770;
+    DrawString(x,y, "Score: " + Num2Str(score), colors[RED]);
+
+}
+
+int secondsLeft()
+{
+    int elapsed = (glutGet(GLUT_ELAPSED_TIME)-gameStartTime)/1000;      //seconds passed since the game statred
+                                                                        //it doesnt count seconds, it measures start and end time and we calculate seconds from that. /1000 to convert ms to sec
+    int left = 180 - elapsed;       //total time = 180sec (3 * 60)
+    if (left < 0) left = 0;
+    return left;
+}
+
+void drawTimer()
+{
+    int mins = secondsLeft()/60;
+    int secs = secondsLeft() % 60;      //after converting to minutes, the remainder is the amount of d=seconds left
+    string text = Num2Str(mins) + ":" + (secs < 10 ? "0" : "") + Num2Str(secs);
+    DrawString(680, 740, "Time: " + text, colors[RED]);
 }
 
 
@@ -192,28 +234,15 @@ struct person{
     int Y;
     int dropLocationX;
     int dropLocationY;
+    bool active = false;
 };
 
-int numOfPeople;
-
-bool personPresent = false;
-
-person* people = NULL;
+const int numOfPeople = 5;
 
 
-void growNumOfPeople()
-{
-    person* bigger = new person[numOfPeople + 1];   
+person* people = new person[numOfPeople]; 
 
-    for (int i = 0; i < numOfPeople; i++)                     
-        bigger[i] = people[i];
 
-    delete[] people;                                          
-    people = bigger;                                          
-    bigger = NULL;
-    numOfPeople++;
-
-}
 
 
 void drawPerson(int personX, int personY)
@@ -246,9 +275,31 @@ void spawnPerson(int personNo)
     int position = positionOnBoard(people[personNo].X, people[personNo].Y);
     checkSpwanValidation(position);
     }
+    people[personNo].active = true;
     person& per = people[personNo];
     spawnBoard[per.Y / widthOfUnit][per.X / widthOfUnit] = 3;
     personLocation(personNo);
+}
+
+int countActivePeople()
+{
+    int count = 0;
+    for ( int i = 0; i < numOfPeople; i++)
+    {
+        if (people[i].active)
+        count++;
+    }
+    return count;
+}
+
+int findInactiveSlot()
+{
+    for (int i = 0; i < numOfPeople; i++)
+    {
+        if(!people[i].active)
+        return i;
+    }
+    return -1;
 }
 
 int assignDirectionToObstacleCar()
@@ -333,16 +384,64 @@ void drawSpaceMessage(int X, int Y)
     DrawString(X - 5, Y + 40, "Space", colors[BLACK] );
 }
 
-bool nearPerson = false;
 
-void pickPerson()
+int findAdjacentPerson()        // index of the adjacent person, or -1
 {
-    nearPerson = false;
-    int taxiPosition = positionOnBoard(taxiX, taxiY);
-    if (positionOnBoard(taxiX + widthOfUnit, taxiY) == 3 || positionOnBoard(taxiX -widthOfUnit, taxiY) == 3
-     || positionOnBoard(taxiX, taxiY + widthOfUnit) == 3 || positionOnBoard(taxiX, taxiY - widthOfUnit) == 3)
-     nearPerson = true;
+    int taxiCol = taxiX / widthOfUnit;
+    int taxiRow = taxiY / widthOfUnit;
+
+    for (int i = 0; i < numOfPeople; i++)
+    {
+        if (!people[i].active) continue;
+
+        int dCol = abs(people[i].X / widthOfUnit - taxiCol);        //difference in columns (between person and taxi)
+        int dRow = abs(people[i].Y / widthOfUnit - taxiRow);        //difference in rows
+
+        if (dCol + dRow == 1)
+            return i;
+    }
+    return -1;
 }
+
+void drawDropLocation(int X, int Y)
+{
+    int size = widthOfUnit - 2;
+    DrawSquare(X + 1, Y + 1, size, colors[LIME]);
+}
+
+void pickup(int index)
+{
+    people[index].active = false;
+    spawnBoard[people[index].Y / widthOfUnit][people[index].X / widthOfUnit] = 0;
+    carrying = true;
+    carriedDropX = people[index].dropLocationX;
+    carriedDropY = people[index].dropLocationY;
+    if (countActivePeople() < 3)
+    {
+        int slot = findInactiveSlot();
+        if (slot != -1)
+        spawnPerson(slot);
+    }
+}
+
+void dropPerson()
+{
+    if (carrying == true )
+    {
+        if (taxiX == carriedDropX && taxiY == carriedDropY)
+        {
+            carrying = false;
+            score = score + 10;
+            peoplePicked++;
+            if (peoplePicked == 2)
+            {
+                spawnObstacleCar();
+                peoplePicked = 0;
+            }
+        }
+    }
+}
+
 
 
 // ============================================================
@@ -366,14 +465,17 @@ void GameDisplay() {
 
     // Draw Grid
     boardGrid();
+    
+    drawTimer();
+    
+    if (carrying == true)
+    drawDropLocation(carriedDropX, carriedDropY);
 
     //draw the obstacle car
     
-    if(nearPerson == true)
+    if((findAdjacentPerson() != -1 && carrying == false)||(carrying == true && taxiX == carriedDropX && taxiY == carriedDropY) )
     drawSpaceMessage(taxiX, taxiY);
 
-    // Draw the player's car
-    drawTaxi();
 
     if (obstacleCarPresent == true)
     for (int i = 0; i < numOfObstacleCars; i++)
@@ -381,7 +483,15 @@ void GameDisplay() {
 
 
     for (int i = 0; i < numOfPeople; i++)
+    {
+        if (people[i].active == true)
     drawPerson(people[i].X, people[i].Y);
+    }
+
+   
+   drawTaxi();
+
+   drawScoreBoard();
 
     // Show everything on screen (do not remove this line)
     glutSwapBuffers();
@@ -455,12 +565,25 @@ void PrintableKeys(unsigned char key, int x, int y) {
 
     // Press Escape (ASCII 27) to close the game
     if (key == 27) {
+        delete[] people;
+        people = NULL;
+        delete[] obstacleCars;
+        obstacleCars = NULL;
         exit(0);
     }
 
-    // Press 'b' or 'B' to place a bomb (placeholder – add your logic here)
-    if (key == 'b' || key == 'B') {
-        cout << "Bomb placed at (" << carX << ", " << carY << ")" << endl;
+    if (key == ' ')
+    {
+        int index = findAdjacentPerson();
+        if (index != -1 && carrying == false)
+        {
+            pickup(index);
+        }
+
+        else if (carrying == true && taxiX == carriedDropX && taxiY == carriedDropY)
+        {
+            dropPerson();
+        }
     }
 
     glutPostRedisplay();    // redraw the screen after the key press
@@ -488,7 +611,27 @@ void Timer(int unused) {
     for (int i = 0; i < numOfObstacleCars; i++)
         moveObstacleCar(obstacleCars[i].X, obstacleCars[i].Y, obstacleCars[i].direction);
 
-    pickPerson();
+
+    ticksUntilSpawn--;
+    if (ticksUntilSpawn <= 0)
+    {
+        if(countActivePeople() < 5)
+        {
+            int slot = findInactiveSlot();
+            if (slot!= -1)
+            spawnPerson(slot);
+        }
+        ticksUntilSpawn = GetRandInRange(30, 101);
+    }
+
+    if (secondsLeft() == 0)
+    {
+        delete[] people;
+        people = NULL;
+        delete[] obstacleCars;
+        obstacleCars = NULL;
+        exit(0);
+    }
 
     // Schedule the next Timer call (100 ms = 0.1 seconds from now)
     glutTimerFunc(100, Timer, 0);
@@ -566,6 +709,9 @@ int main(int argc, char* argv[]) {
     int windowHeight = 800;
 
     InitRandomizer();   // seed the random number generator
+
+    ticksUntilSpawn = GetRandInRange(30, 101);
+
     
 
     glutInit(&argc, argv);                         // initialize the graphics library
@@ -576,16 +722,12 @@ int main(int argc, char* argv[]) {
     SetCanvasSize(windowWidth, windowHeight);      // set up the coordinate system
 
     spawnBoard[taxiY / widthOfUnit][taxiX / widthOfUnit] = 2;
+    gameStartTime = glutGet(GLUT_ELAPSED_TIME); //time when the game starts
 
-    numOfPeople = GetRandInRange(3, 6);
-    people = new person[numOfPeople];
     
     for (int i = 0; i < numOfPeople; i++)
     spawnPerson(i);
 
-    spawnObstacleCar();
-    spawnObstacleCar();
-    spawnObstacleCar();
     spawnObstacleCar();
 
     // Tell the library which functions to call for each event:
